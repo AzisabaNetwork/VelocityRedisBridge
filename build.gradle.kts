@@ -1,5 +1,6 @@
 plugins {
     java
+    `maven-publish`
     id("com.gradleup.shadow") version "9.6.1"
 }
 
@@ -10,6 +11,10 @@ description = "Plugin to help parallelization of Velocity."
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
+}
+
+java {
+    withSourcesJar()
 }
 
 dependencies {
@@ -28,15 +33,34 @@ tasks {
         options.release = 17
     }
 
-    jar {
-        archiveClassifier = "original"
-    }
-
     shadowJar {
         archiveFileName = "${project.name}.jar"
     }
 
     build {
         dependsOn(shadowJar)
+    }
+}
+
+publishing {
+    repositories {
+        maven {
+            name = "repo"
+            credentials(PasswordCredentials::class)
+            url =
+                uri(
+                    if (project.version.toString().endsWith("-SNAPSHOT")) {
+                        "https://maven.azisaba.net/snapshots"
+                    } else {
+                        "https://maven.azisaba.net/releases"
+                    },
+                )
+        }
+    }
+
+    publications {
+        create<MavenPublication>("mavenJava") {
+            from(components["java"])
+        }
     }
 }
